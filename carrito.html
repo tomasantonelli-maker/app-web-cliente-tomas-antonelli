@@ -47,7 +47,7 @@
         <section aria-labelledby="articulos-titulo">
             <h2 id="articulos-titulo">Artículos en tu carrito</h2>
 
-            <div class="tabla-scroll">
+            <div class="tabla-scroll" id="carrito-tabla">
                 <table>
                     <caption>Productos agregados al carrito</caption>
                     <thead>
@@ -59,38 +59,15 @@
                             <th scope="col">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td data-label="Producto">Notebook Lenovo IdeaPad 3</td>
-                            <td data-label="Precio unitario">$459.990</td>
-                            <td data-label="Cantidad">1</td>
-                            <td data-label="Subtotal">$459.990</td>
-                            <td data-label="Acciones"><a href="#">Eliminar</a></td>
-                        </tr>
-                        <tr>
-                            <td data-label="Producto">Monitor Samsung 24"</td>
-                            <td data-label="Precio unitario">$189.990</td>
-                            <td data-label="Cantidad">1</td>
-                            <td data-label="Subtotal">$189.990</td>
-                            <td data-label="Acciones"><a href="#">Eliminar</a></td>
-                        </tr>
-                        <tr>
-                            <td data-label="Producto">Teclado Mecánico Redragon</td>
-                            <td data-label="Precio unitario">$34.990</td>
-                            <td data-label="Cantidad">1</td>
-                            <td data-label="Subtotal">$34.990</td>
-                            <td data-label="Acciones"><a href="#">Eliminar</a></td>
-                        </tr>
-                        <tr>
-                            <td data-label="Producto">Mouse Gamer Logitech G502</td>
-                            <td data-label="Precio unitario">$29.990</td>
-                            <td data-label="Cantidad">2</td>
-                            <td data-label="Subtotal">$59.980</td>
-                            <td data-label="Acciones"><a href="#">Eliminar</a></td>
-                        </tr>
+                    <tbody id="carrito-items">
+                        <!-- Las filas se generan desde carrito.js -->
                     </tbody>
                 </table>
             </div>
+
+            <p id="carrito-vacio" hidden>
+                Tu carrito está vacío. <a href="index.html#destacados">Ver productos</a>
+            </p>
         </section>
 
         <section aria-labelledby="resumen-titulo">
@@ -98,13 +75,13 @@
 
             <dl>
                 <dt>Subtotal</dt>
-                <dd>$744.950</dd>
+                <dd id="subtotal">$0</dd>
 
                 <dt>Envío</dt>
-                <dd>$5.990</dd>
+                <dd id="envio">$0</dd>
 
                 <dt>Total</dt>
-                <dd><strong>$750.940</strong></dd>
+                <dd><strong id="total">$0</strong></dd>
             </dl>
 
             <p><a href="contacto.html">¿Tenés una consulta sobre tu pedido?</a></p>
@@ -174,6 +151,7 @@
 
         <p>&copy; 2026 Ultra Hardware. Todos los derechos reservados.</p>
     </footer>
+    <script src="carrito.js"></script>
     <script src="menu.js"></script>
 </body>
 </html>

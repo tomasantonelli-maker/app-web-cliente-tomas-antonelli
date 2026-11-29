@@ -56,9 +56,24 @@ function mostrarProductos(productos) {
     const precio = document.createElement('p');
     precio.textContent = 'Precio: $' + Number(p.precio).toLocaleString('es-AR');
 
-    const agregar = document.createElement('a');
-    agregar.href = '#';
+    const agregar = document.createElement('button');
+    agregar.type = 'button';
+    agregar.className = 'btn-agregar';
     agregar.textContent = 'Agregar al carrito';
+    agregar.addEventListener('click', function () {
+      if (!window.Carrito) {
+        return;
+      }
+
+      window.Carrito.agregar({
+        id: p.id != null ? p.id : aSlug(p.nombre),
+        nombre: p.nombre,
+        precio: p.precio,
+        imagen: p.imagen || ''
+      });
+
+      window.Carrito.confirmar(agregar);
+    });
 
     article.append(h2, img);
 

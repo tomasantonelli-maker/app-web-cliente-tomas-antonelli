@@ -68,6 +68,33 @@ nav ul {
 nav ul a { color: rgba(255, 255, 255, 0.904); font-weight: 500; }
 nav ul a:hover { color: var(--rojo); text-decoration: none; }
 
+/* ==== Contador de productos en el nav ==== */
+header nav[aria-label="Navegación principal"] a[href="carrito.html"] {
+    position: relative;
+}
+
+.contador-carrito {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.3rem;
+    height: 1.3rem;
+    margin-left: 0.35rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--rojo);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.contador-carrito[hidden] { display: none; }
+
 /* ==== Botón menú hamburguesa ==== */
 .menu-toggle {
     display: none;
@@ -236,6 +263,17 @@ address { font-style: normal; }
 #destacados article a[href="#"]:hover {
     background: var(--rojo-oscuro);
     text-decoration: none;
+}
+
+/* Botón "Agregar al carrito" de las tarjetas (lo genera productos.js) */
+#destacados article .btn-agregar {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 0.6rem 1rem;
+    font-family: inherit;
+    font-size: 0.9rem;
+    text-align: center;
 }
 
 /* ==== Index: filtros ==== */
@@ -589,6 +627,98 @@ thead th { color: var(--rojo-oscuro); }
 .pagina-carrito select,
 .pagina-carrito textarea { border-color: #c9c9c9; }
 
+/* ==== Carrito: anchos fijos para que las columnas no cambien ==== */
+.pagina-carrito .tabla-scroll table {
+    table-layout: fixed;
+}
+
+.pagina-carrito .tabla-scroll th:nth-child(1) { width: 32%; }
+.pagina-carrito .tabla-scroll th:nth-child(2) { width: 18%; }
+.pagina-carrito .tabla-scroll th:nth-child(3) { width: 18%; }
+.pagina-carrito .tabla-scroll th:nth-child(4) { width: 18%; }
+.pagina-carrito .tabla-scroll th:nth-child(5) { width: 14%; }
+
+.pagina-carrito .tabla-scroll td { overflow-wrap: break-word; }
+
+.pagina-carrito .tabla-scroll td[data-label="Precio unitario"],
+.pagina-carrito .tabla-scroll td[data-label="Subtotal"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==== Carrito: botón eliminar y estado vacío ==== */
+.pagina-carrito .btn-eliminar {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--rojo-oscuro);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.pagina-carrito .btn-eliminar::before { content: none; }
+
+.pagina-carrito .btn-eliminar:hover {
+    background: transparent;
+    color: #991b1b;
+    box-shadow: none;
+    transform: none;
+}
+
+/* ==== Carrito: controles de cantidad ==== */
+.pagina-carrito .control-cantidad {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pagina-carrito .btn-cantidad {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--texto);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pagina-carrito .btn-cantidad::before { content: none; }
+
+.pagina-carrito .btn-cantidad:hover {
+    background: var(--rojo);
+    border-color: var(--rojo);
+    color: #ffffff;
+    box-shadow: none;
+    transform: none;
+}
+
+.pagina-carrito .btn-cantidad:disabled {
+    background: #f3f3f3;
+    border-color: #e5e5e5;
+    color: #b5b5b5;
+    cursor: not-allowed;
+}
+
+.pagina-carrito .cantidad-valor {
+    min-width: 1.5rem;
+    text-align: center;
+    font-weight: 600;
+}
+
+#carrito-vacio {
+    padding: 1rem 0;
+    color: var(--gris);
+}
+
 /* ==== Contacto ==== */
 main > section,
 #datos {
@@ -701,6 +831,13 @@ footer > p {
     header nav.menu-abierto ul a {
         display: block;
         padding: 0.8rem 1rem;
+    }
+
+    /* En el menú desplegable el contador vuelve al flujo normal */
+    .contador-carrito {
+        position: static;
+        transform: none;
+        vertical-align: middle;
     }
 
     main { padding: 0 1rem; margin: 1rem auto; }
