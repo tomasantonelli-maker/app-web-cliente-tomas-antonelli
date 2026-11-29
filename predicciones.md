@@ -75,3 +75,5 @@ Predicciones:
 37-Voy a conectar mi página web con Supabase para guardar los productos en una tabla y poder agregarlos sin escribirlos a mano en el HTML.
 
 38-Voy a agregar productos desde supabase.
+
+39-Voy a hacer funcional el boton "Agregar al carrito" con JavaScript, y tambien la seccion "Carrito" para que se pueda eliminar cada producto que se agregue.
