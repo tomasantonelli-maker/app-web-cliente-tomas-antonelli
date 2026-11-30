@@ -6,6 +6,12 @@
     <meta name="description" content="Notebook Lenovo IdeaPad 3 - Especificaciones, precio y detalles del producto">
     <title>Productos - Ultra Hardware</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* La ficha activa se marca desde JavaScript con esta clase, para que
+           también se vea el artículo que se crea en runtime para los productos
+           altos desde admin.html. */
+        main > article.ficha-activa { display: block; }
+    </style>
 </head>
 <body>
     <header>
@@ -5121,9 +5127,10 @@
     <script src="productos.js"></script>
     <script>
         (function () {
-            const hash = location.hash.slice(1);
             const breadcrumb = document.getElementById('breadcrumb-producto');
             const main = document.querySelector('main');
+            let productosCargados = null;
+            let cargando = false;
 
             function normalizar(texto) {
                 return String(texto)
@@ -5244,21 +5251,84 @@
                 return articulo;
             }
 
-            async function cargarDetalle() {
-                if (!hash) {
-                    breadcrumb.textContent = 'Productos';
+            // La ficha que se está viendo se marca con una clase en vez de
+            // confiar sólo en :target, porque los artículos que se crean con
+            // JavaScript no siempre se recalculan en el navegador.
+            function activarArticulo(articulo) {
+                const activos = main.querySelectorAll('article.ficha-activa');
+
+                Array.prototype.forEach.call(activos, function (a) {
+                    a.classList.remove('ficha-activa');
+                });
+
+                if (articulo) {
+                    articulo.classList.add('ficha-activa');
+                }
+            }
+
+            function mostrarAviso(texto) {
+                let aviso = document.getElementById('aviso-producto');
+
+                if (!texto) {
+                    if (aviso) {
+                        aviso.remove();
+                    }
                     return;
                 }
 
+                if (!aviso) {
+                    aviso = document.createElement('p');
+                    aviso.id = 'aviso-producto';
+
+                    // Se muestra justo debajo de las migas de pan.
+                    const migas = main.querySelector('nav[aria-label="Migas de pan"]');
+                    if (migas) {
+                        migas.insertAdjacentElement('afterend', aviso);
+                    } else {
+                        main.prepend(aviso);
+                    }
+                }
+
+                aviso.textContent = texto;
+            }
+
+            async function cargarDetalle() {
+                if (cargando || productosCargados) {
+                    return;
+                }
+
+                cargando = true;
                 const productos = await cargarProductos();
+                cargando = false;
 
                 if (!Array.isArray(productos)) {
-                    breadcrumb.textContent = 'Productos';
+                    mostrarAviso('No pudimos cargar el producto. Revisá la conexión e intentá otra vez.');
                     return;
                 }
 
-                const producto = productos.find(function (p) { return p.ancla === hash; });
-                let articulo = document.getElementById(hash);
+                productosCargados = productos;
+                mostrarDetalle();
+            }
+
+            function mostrarDetalle() {
+                const ancla = location.hash.slice(1);
+
+                if (!ancla) {
+                    activarArticulo(null);
+                    breadcrumb.textContent = 'Productos';
+                    mostrarAviso('Elegí un producto desde la tienda para ver su ficha.');
+                    return;
+                }
+
+                // Todavía no se pidió el catálogo: se pide y se vuelve a dibujar
+                // cuando termine (cargarDetalle llama a mostrarDetalle).
+                if (!productosCargados) {
+                    cargarDetalle();
+                    return;
+                }
+
+                const producto = productosCargados.find(function (p) { return p.ancla === ancla; });
+                let articulo = document.getElementById(ancla);
 
                 if (articulo && articulo.tagName !== 'ARTICLE') {
                     articulo = null;
@@ -5269,30 +5339,27 @@
                         articulo = crearArticulo(producto);
                     }
                     actualizarArticulo(articulo, producto);
+                    activarArticulo(articulo);
+                    mostrarAviso(null);
                     return;
                 }
 
                 if (articulo) {
                     // No está en Supabase: se muestra el contenido escrito a mano.
                     const h1 = articulo.querySelector('h1');
-                    breadcrumb.textContent = h1 ? h1.textContent : hash;
+                    breadcrumb.textContent = h1 ? h1.textContent : ancla;
+                    activarArticulo(articulo);
+                    mostrarAviso(null);
                     return;
                 }
 
+                activarArticulo(null);
                 breadcrumb.textContent = 'Producto no encontrado';
-                const aviso = document.createElement('p');
-                aviso.textContent = 'No encontramos el producto que estás buscando.';
-
-                // Se muestra justo debajo de las migas de pan.
-                const migas = main.querySelector('nav[aria-label="Migas de pan"]');
-                if (migas) {
-                    migas.insertAdjacentElement('afterend', aviso);
-                } else {
-                    main.prepend(aviso);
-                }
+                mostrarAviso('No encontramos el producto que estás buscando.');
             }
 
-            cargarDetalle();
+            window.addEventListener('hashchange', mostrarDetalle);
+            mostrarDetalle();
         })();
     </script>
     <script src="carrito.js"></script>
