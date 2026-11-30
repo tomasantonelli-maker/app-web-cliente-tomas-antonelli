@@ -87,9 +87,6 @@ function mostrarProductos(productos) {
     li.append(article);
     lista.append(li);
   });
-
-  // Avisa al buscador y a los filtros de index.html que ya hay productos nuevos.
-  document.dispatchEvent(new CustomEvent('productos:cargados'));
 }
 
 // 4. Función que pide los productos a Supabase
@@ -107,10 +104,21 @@ async function cargarProductos() {
 
     const datos = await response.json();
     mostrarProductos(datos);
+
+    // Avisa al buscador, a los filtros de index.html y al panel de admin.html
+    // que ya hay productos nuevos, y les pasa la lista cargada.
+    document.dispatchEvent(new CustomEvent('productos:cargados', { detail: datos }));
+
+    return datos;
   } catch (error) {
     console.error('No se pudieron cargar los productos:', error);
   }
 }
 
 // 5. Ejecutar
-cargarProductos();
+// admin.html define window.SIN_CARGA_AUTOMATICA antes de incluir este archivo,
+// porque ahí el propio panel vuelve a pedir el catálogo tras cada alta, baja o
+// modificación.
+if (!window.SIN_CARGA_AUTOMATICA) {
+  cargarProductos();
+}
