@@ -77,3 +77,5 @@ Predicciones:
 38-Voy a agregar productos desde supabase.
 
 39-Voy a hacer funcional el boton "Agregar al carrito" con JavaScript, y tambien la seccion "Carrito" para que se pueda eliminar cada producto que se agregue.
+
+40-Voy a crear el archivo admin.html para que en la pagina se pueda crear, editar y eliminar productos.

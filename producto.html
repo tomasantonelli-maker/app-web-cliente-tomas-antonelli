@@ -5113,16 +5113,187 @@
         <p>&copy; 2026 Mi Tienda. Todos los derechos reservados.</p>
     </footer>
 
+    <!-- El detalle se completa con los mismos datos que usan index.html y
+         admin.html: Supabase manda sobre nombre, imagen, precio y descripción.
+         Las "especificaciones técnicas" siguen escritas en este archivo porque
+         la base no tiene columnas para guardarlas. -->
+    <script>window.SIN_CARGA_AUTOMATICA = true;</script>
+    <script src="productos.js"></script>
     <script>
-        const hash = location.hash.slice(1);
-        const articulo = hash && document.getElementById(hash);
-        const breadcrumb = document.getElementById('breadcrumb-producto');
-        if (articulo && articulo.tagName === 'ARTICLE') {
-            const h1 = articulo.querySelector('h1');
-            breadcrumb.textContent = h1 ? h1.textContent : hash;
-        } else {
-            breadcrumb.textContent = 'Productos';
-        }
+        (function () {
+            const hash = location.hash.slice(1);
+            const breadcrumb = document.getElementById('breadcrumb-producto');
+            const main = document.querySelector('main');
+
+            function normalizar(texto) {
+                return String(texto)
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase();
+            }
+
+            function formatearPrecio(valor) {
+                return '$' + Number(valor || 0).toLocaleString('es-AR');
+            }
+
+            // Busca la sección de descripción o de precio dentro del artículo.
+            function buscarSeccion(articulo, texto) {
+                const secciones = Array.prototype.slice.call(articulo.querySelectorAll('section'));
+
+                for (let i = 0; i < secciones.length; i++) {
+                    const titulo = secciones[i].querySelector('h2');
+                    if (titulo && normalizar(titulo.textContent).indexOf(texto) !== -1) {
+                        return secciones[i];
+                    }
+                }
+
+                return null;
+            }
+
+            function actualizarArticulo(articulo, producto) {
+                const h1 = articulo.querySelector('h1');
+                if (h1 && producto.nombre) {
+                    h1.textContent = producto.nombre;
+                }
+
+                const img = articulo.querySelector('img');
+                if (img && producto.imagen) {
+                    img.src = producto.imagen;
+                    if (producto.nombre) {
+                        img.alt = producto.nombre;
+                    }
+                }
+
+                // La descripción escribe una sola vez y con el texto de Supabase.
+                const seccionDescripcion = buscarSeccion(articulo, 'descripcion');
+                if (seccionDescripcion && producto.descripcion) {
+                    const parrafos = seccionDescripcion.querySelectorAll('p');
+
+                    if (parrafos.length > 0) {
+                        parrafos[0].textContent = producto.descripcion;
+
+                        for (let i = parrafos.length - 1; i >= 1; i--) {
+                            parrafos[i].remove();
+                        }
+                    }
+                }
+
+                const seccionPrecio = buscarSeccion(articulo, 'precio');
+                if (seccionPrecio) {
+                    const precio = seccionPrecio.querySelector('strong');
+                    if (precio) {
+                        precio.textContent = formatearPrecio(producto.precio);
+                    }
+                }
+
+                if (producto.nombre) {
+                    document.title = producto.nombre + ' - Ultra Hardware';
+
+                    const meta = document.querySelector('meta[name="description"]');
+                    if (meta && producto.descripcion) {
+                        meta.setAttribute('content', producto.nombre + ' - ' + producto.descripcion);
+                    }
+
+                    breadcrumb.textContent = producto.nombre;
+                }
+            }
+
+            // Para los productos creados desde admin.html, que no tienen ficha
+            // escrita a mano en este archivo.
+            function crearArticulo(producto) {
+                const articulo = document.createElement('article');
+                articulo.id = producto.ancla || '';
+
+                const h1 = document.createElement('h1');
+                h1.textContent = producto.nombre || 'Producto';
+                articulo.append(h1);
+
+                const img = document.createElement('img');
+                img.src = producto.imagen || 'logo.png';
+                img.alt = producto.nombre || 'Producto';
+                img.width = 300;
+                img.height = 300;
+                articulo.append(img);
+
+                if (producto.descripcion) {
+                    const seccion = document.createElement('section');
+                    const titulo = document.createElement('h2');
+                    titulo.textContent = 'Descripción';
+                    const parrafo = document.createElement('p');
+                    parrafo.textContent = producto.descripcion;
+                    seccion.append(titulo, parrafo);
+                    articulo.append(seccion);
+                }
+
+                const seccionPrecio = document.createElement('section');
+                const tituloPrecio = document.createElement('h2');
+                tituloPrecio.textContent = 'Precio';
+                const precio = document.createElement('p');
+                const fuerte = document.createElement('strong');
+                fuerte.textContent = formatearPrecio(producto.precio);
+                precio.append(fuerte);
+                const carrito = document.createElement('p');
+                const enlace = document.createElement('a');
+                enlace.href = '#';
+                enlace.textContent = 'Agregar al carrito';
+                carrito.append(enlace);
+                seccionPrecio.append(tituloPrecio, precio, carrito);
+                articulo.append(seccionPrecio);
+
+                main.append(articulo);
+                return articulo;
+            }
+
+            async function cargarDetalle() {
+                if (!hash) {
+                    breadcrumb.textContent = 'Productos';
+                    return;
+                }
+
+                const productos = await cargarProductos();
+
+                if (!Array.isArray(productos)) {
+                    breadcrumb.textContent = 'Productos';
+                    return;
+                }
+
+                const producto = productos.find(function (p) { return p.ancla === hash; });
+                let articulo = document.getElementById(hash);
+
+                if (articulo && articulo.tagName !== 'ARTICLE') {
+                    articulo = null;
+                }
+
+                if (producto) {
+                    if (!articulo) {
+                        articulo = crearArticulo(producto);
+                    }
+                    actualizarArticulo(articulo, producto);
+                    return;
+                }
+
+                if (articulo) {
+                    // No está en Supabase: se muestra el contenido escrito a mano.
+                    const h1 = articulo.querySelector('h1');
+                    breadcrumb.textContent = h1 ? h1.textContent : hash;
+                    return;
+                }
+
+                breadcrumb.textContent = 'Producto no encontrado';
+                const aviso = document.createElement('p');
+                aviso.textContent = 'No encontramos el producto que estás buscando.';
+
+                // Se muestra justo debajo de las migas de pan.
+                const migas = main.querySelector('nav[aria-label="Migas de pan"]');
+                if (migas) {
+                    migas.insertAdjacentElement('afterend', aviso);
+                } else {
+                    main.prepend(aviso);
+                }
+            }
+
+            cargarDetalle();
+        })();
     </script>
     <script src="carrito.js"></script>
     <script src="menu.js"></script>

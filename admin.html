@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Panel de administración de productos de Ultra Hardware">
+    <title>Administrar productos | Ultra Hardware</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ==== Admin de productos ==== */
+        .pagina-admin main > section {
+            background: #ffffff;
+            border: 1.7px solid #dcdcdc;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .pagina-admin .campos {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem 1.5rem;
+        }
+
+        .pagina-admin .campos input,
+        .pagina-admin .campos select,
+        .pagina-admin .campos textarea { margin-bottom: 0; }
+
+        .pagina-admin .campo-ancho { grid-column: 1 / -1; }
+
+        .pagina-admin .campo-check {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            align-self: end;
+            padding-bottom: 0.4rem;
+        }
+
+        .pagina-admin .campo-check input { width: auto; margin: 0; }
+        .pagina-admin .campo-check label { margin: 0; }
+
+        .pagina-admin .acciones-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .pagina-admin .btn-secundario {
+            background: #ffffff;
+            color: var(--texto);
+            border: 1px solid #dcdcdc;
+        }
+
+        .pagina-admin .btn-secundario:hover {
+            background: #f3f3f3;
+            color: var(--texto);
+        }
+
+        #estado {
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+
+        #estado.estado-ok {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        #estado.estado-error {
+            background: var(--rojo-claro);
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .pagina-admin .tabla-scroll { overflow-x: auto; }
+        .pagina-admin .tabla-scroll td { vertical-align: middle; }
+
+        .pagina-admin .miniatura {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            background: #ffffff;
+            border: 1px solid var(--borde);
+            border-radius: 6px;
+            padding: 2px;
+            display: block;
+        }
+
+        .pagina-admin .celda-acciones {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .pagina-admin .btn-tabla {
+            padding: 0.35rem 0.7rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .pagina-admin .btn-editar {
+            background: #ffffff;
+            color: var(--texto);
+            border: 1px solid #dcdcdc;
+        }
+
+        .pagina-admin .btn-editar:hover {
+            background: #f3f3f3;
+            color: var(--texto);
+        }
+
+        .pagina-admin .btn-eliminar {
+            background: #ffffff;
+            color: var(--rojo-oscuro);
+            border: 1px solid #f3c1c1;
+        }
+
+        .pagina-admin .btn-eliminar:hover {
+            background: var(--rojo-claro);
+            color: #991b1b;
+        }
+
+        .pagina-admin .tabla-scroll table { min-width: 760px; }
+
+        /* En mobile cada fila de la tabla pasa a ser una tarjeta */
+        @media (max-width: 640px) {
+            .pagina-admin .campos { grid-template-columns: minmax(0, 1fr); }
+
+            .pagina-admin .tabla-scroll {
+                overflow-x: visible;
+            }
+
+            .pagina-admin .tabla-scroll table {
+                display: block;
+                width: 100%;
+                min-width: 0;
+            }
+
+            .pagina-admin .tabla-scroll caption {
+                display: block;
+                text-align: left;
+                margin-bottom: 0.75rem;
+            }
+
+            .pagina-admin .tabla-scroll thead { display: none; }
+
+            .pagina-admin .tabla-scroll tbody {
+                display: block;
+                width: 100%;
+            }
+
+            .pagina-admin .tabla-scroll tr {
+                display: block;
+                background: #ffffff;
+                border: 1.7px solid #dcdcdc;
+                border-radius: 10px;
+                padding: 0.4rem 0.9rem;
+                margin-bottom: 0.8rem;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            }
+
+            .pagina-admin .tabla-scroll td {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 1rem;
+                width: auto;
+                border: none;
+                border-bottom: 1px solid var(--borde);
+                padding: 0.55rem 0;
+                text-align: right;
+            }
+
+            .pagina-admin .tabla-scroll td:last-child { border-bottom: none; }
+
+            .pagina-admin .tabla-scroll td::before {
+                content: attr(data-label);
+                font-weight: 600;
+                color: var(--rojo-oscuro);
+                text-align: left;
+            }
+
+            .pagina-admin .tabla-scroll td:first-child {
+                font-weight: 700;
+                color: var(--texto);
+            }
+
+            .pagina-admin .miniatura { margin-left: auto; }
+        }
+    </style>
+</head>
+<body class="pagina-admin">
+    <header>
+        <p>
+            <a href="index.html">
+                <img src="logo.png" alt="Logo Ultra Hardware" width="150">
+            </a>
+        </p>
+        <form class="buscador" role="search" action="index.html" method="get">
+            <label for="buscador-productos" class="visually-hidden">Buscar productos</label>
+            <input type="search" id="buscador-productos" name="q" placeholder="Buscar productos..." autocomplete="off">
+            <button type="submit" class="btn-buscar" aria-label="Buscar productos">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+            </button>
+        </form>
+        <button type="button" class="menu-toggle" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="menu-principal">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+        <nav aria-label="Navegación principal" id="menu-principal">
+            <ul>
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="index.html#destacados">Productos</a></li>
+                <li><a href="carrito.html">Carrito</a></li>
+                <li><a href="contacto.html">Contacto</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="admin-formulario" aria-labelledby="titulo-formulario">
+            <h1 id="titulo-formulario">Crear producto</h1>
+
+            <p id="estado" role="status" hidden></p>
+
+            <form id="form-producto">
+                <fieldset>
+                    <legend>Datos del producto</legend>
+
+                    <div class="campos">
+                        <div class="campo">
+                            <label for="nombre">Nombre *</label>
+                            <input type="text" id="nombre" name="nombre" required>
+                        </div>
+
+                        <div class="campo">
+                            <label for="precio">Precio *</label>
+                            <input type="number" id="precio" name="precio" min="0" step="1" required>
+                        </div>
+
+                        <div class="campo campo-ancho">
+                            <label for="imagen">URL de la imagen</label>
+                            <input type="text" id="imagen" name="imagen" placeholder="https://... o imagen.png">
+                        </div>
+
+                        <div class="campo">
+                            <label for="categoria">Categoría *</label>
+                            <select id="categoria" name="categoria" required></select>
+                        </div>
+
+                        <div class="campo">
+                            <label for="subcategoria">Subcategoría</label>
+                            <select id="subcategoria" name="subcategoria"></select>
+                        </div>
+
+                        <div class="campo">
+                            <label for="ancla">Ancla (enlace en producto.html)</label>
+                            <input type="text" id="ancla" name="ancla" placeholder="Se genera desde el nombre">
+                        </div>
+
+                        <div class="campo campo-check">
+                            <input type="checkbox" id="destacado" name="destacado">
+                            <label for="destacado">Producto destacado</label>
+                        </div>
+
+                        <div class="campo campo-ancho">
+                            <label for="descripcion">Descripción</label>
+                            <textarea id="descripcion" name="descripcion" rows="3"></textarea>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="acciones-form">
+                    <button type="submit" id="btn-guardar">Crear producto</button>
+                    <button type="button" id="btn-cancelar" class="btn-secundario" hidden>Cancelar</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="admin-listado" aria-labelledby="titulo-listado">
+            <h2 id="titulo-listado">Productos (<span id="total-productos">…</span>)</h2>
+
+            <div class="tabla-scroll">
+                <table>
+                    <caption>Catálogo guardado en Supabase (tabla "productos")</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Imagen</th>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Precio</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Destacado</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-productos">
+                        <tr>
+                            <td colspan="7">Cargando productos…</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="sin-productos" hidden>Todavía no hay productos cargados.</p>
+        </section>
+    </main>
+
+    <footer id="contacto">
+        <address>
+            <p>Ultra Hardware S.A.</p>
+            <p>Av. Siempre Viva 123, CABA</p>
+            <p>Email: <a href="mailto:contacto@ultrahardware.com">ultrahardware@gmail.com</a></p>
+            <p>Teléfono: <a href="tel:+541112345678">+54 11 1234-5678</a></p>
+        </address>
+
+        <nav aria-label="Enlaces legales">
+            <ul>
+                <li><a href="#">Términos y condiciones</a></li>
+                <li><a href="#">Política de privacidad</a></li>
+                <li><a href="#">Envíos y devoluciones</a></li>
+            </ul>
+        </nav>
+
+        <p>&copy; 2026 Ultra Hardware. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- El panel arranca solo: no queremos que productos.js haga su carga
+         automática y duplicar el pedido inicial a Supabase. -->
+    <script>window.SIN_CARGA_AUTOMATICA = true;</script>
+    <script src="productos.js"></script>
+    <script>
+        (function () {
+            const API_PRODUCTOS = SUPABASE_URL + '/rest/v1/productos';
+
+            const CATEGORIAS = [
+                ['notebooks', 'Notebooks'],
+                ['placas-de-video', 'Placas de video'],
+                ['procesadores', 'Procesadores'],
+                ['mothers', 'Mothers'],
+                ['memorias-ram', 'Memorias RAM'],
+                ['almacenamiento', 'Almacenamiento'],
+                ['gabinetes', 'Gabinetes'],
+                ['monitores', 'Monitores'],
+                ['refrigeracion', 'Refrigeración'],
+                ['fuentes', 'Fuentes'],
+                ['sillas-gamers', 'Sillas gamers'],
+                ['perifericos', 'Periféricos'],
+                ['pcs-armadas', 'PCs armadas']
+            ];
+
+            // Las subcategorías son las mismas que filtran index.html y style.css.
+            const SUBCATEGORIAS = {
+                'placas-de-video': [
+                    ['placas-amd-radeon', 'Placas de video AMD Radeon'],
+                    ['placas-nvidia-geforce', 'Placas de video NVIDIA GeForce']
+                ],
+                'procesadores': [
+                    ['procesadores-amd', 'Procesadores AMD'],
+                    ['procesadores-intel', 'Procesadores Intel']
+                ],
+                'mothers': [
+                    ['mothers-amd', 'Mothers AMD'],
+                    ['mothers-intel', 'Mothers Intel']
+                ],
+                'almacenamiento': [
+                    ['discos-rigidos', 'Discos rígidos'],
+                    ['discos-solidos', 'Discos sólidos SSD']
+                ],
+                'refrigeracion': [
+                    ['coolers-fan', 'Coolers fan'],
+                    ['coolers-cpu', 'Coolers CPU']
+                ],
+                'perifericos': [
+                    ['teclados', 'Teclados'],
+                    ['mouses', 'Mouses'],
+                    ['pads', 'Mouse pads'],
+                    ['microfonos', 'Micrófonos'],
+                    ['auriculares', 'Auriculares']
+                ]
+            };
+
+            const formulario = document.getElementById('form-producto');
+            // campos.nombre, campos.precio, ... funciona tanto en navegadores
+            // como en entornos mínimos, a diferencia de campos.nombre.
+            const campos = formulario.elements;
+            const tituloFormulario = document.getElementById('titulo-formulario');
+            const btnGuardar = document.getElementById('btn-guardar');
+            const btnCancelar = document.getElementById('btn-cancelar');
+            const selectCategoria = document.getElementById('categoria');
+            const selectSubcategoria = document.getElementById('subcategoria');
+            const cuerpo = document.getElementById('cuerpo-productos');
+            const totalProductos = document.getElementById('total-productos');
+            const sinProductos = document.getElementById('sin-productos');
+            const aviso = document.getElementById('estado');
+
+            let productos = [];
+            let editandoId = null;
+
+            /* ==== Utilidades ==== */
+
+            function cabeceras() {
+                return {
+                    apikey: SUPABASE_KEY,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=representation'
+                };
+            }
+
+            function formatearPrecio(valor) {
+                return '$' + Number(valor || 0).toLocaleString('es-AR');
+            }
+
+            function tituloDeSlug(slug) {
+                if (!slug) {
+                    return '';
+                }
+
+                return String(slug)
+                    .split('-')
+                    .map(function (palabra) { return palabra.charAt(0).toUpperCase() + palabra.slice(1); })
+                    .join(' ');
+            }
+
+            function mostrarAviso(mensaje, tipo) {
+                aviso.hidden = false;
+                aviso.textContent = mensaje;
+                aviso.className = tipo === 'error' ? 'estado-error' : 'estado-ok';
+            }
+
+            function ocultarAviso() {
+                aviso.hidden = true;
+                aviso.textContent = '';
+            }
+
+            async function revisarRespuesta(respuesta) {
+                if (respuesta.ok) {
+                    return;
+                }
+
+                let cuerpoError = null;
+                try {
+                    cuerpoError = await respuesta.json();
+                } catch (e) {
+                    // La respuesta no traía cuerpo JSON.
+                }
+
+                const detalle = cuerpoError && cuerpoError.message
+                    ? cuerpoError.message
+                    : 'error ' + respuesta.status;
+
+                if (respuesta.status === 401 || respuesta.status === 403) {
+                    throw new Error(
+                        'Supabase no deja escribir en la tabla "productos" (' + respuesta.status + '). ' +
+                        'Revisá en el panel de Supabase las políticas RLS para que el rol anon pueda ' +
+                        'insertar, actualizar y borrar. Detalle: ' + detalle
+                    );
+                }
+
+                throw new Error('No se pudo completar la operación: ' + detalle);
+            }
+
+            /* ==== Selects de categoría y subcategoría ==== */
+
+            function llenarCategorias() {
+                selectCategoria.textContent = '';
+
+                CATEGORIAS.forEach(function (par) {
+                    const opcion = document.createElement('option');
+                    opcion.value = par[0];
+                    opcion.textContent = par[1];
+                    selectCategoria.append(opcion);
+                });
+            }
+
+            function llenarSubcategorias(categoria, seleccionada) {
+                const opciones = SUBCATEGORIAS[categoria] || [];
+
+                selectSubcategoria.textContent = '';
+
+                const opcionVacia = document.createElement('option');
+                opcionVacia.value = '';
+                opcionVacia.textContent = opciones.length > 0 ? 'Sin subcategoría' : 'Sin subcategorías';
+                selectSubcategoria.append(opcionVacia);
+
+                opciones.forEach(function (par) {
+                    const opcion = document.createElement('option');
+                    opcion.value = par[0];
+                    opcion.textContent = par[1];
+                    selectSubcategoria.append(opcion);
+                });
+
+                selectSubcategoria.disabled = opciones.length === 0;
+
+                if (seleccionada) {
+                    selectSubcategoria.value = seleccionada;
+                }
+            }
+
+            selectCategoria.addEventListener('change', function () {
+                llenarSubcategorias(selectCategoria.value);
+            });
+
+            /* ==== Tabla de productos ==== */
+
+            function crearCelda(etiqueta, valor) {
+                const td = document.createElement('td');
+                td.dataset.label = etiqueta;
+                td.textContent = valor;
+                return td;
+            }
+
+            function renderProductos(lista) {
+                productos = Array.isArray(lista) ? lista : [];
+                cuerpo.textContent = '';
+
+                totalProductos.textContent = productos.length;
+                sinProductos.hidden = productos.length > 0;
+
+                productos.forEach(function (p) {
+                    const tr = document.createElement('tr');
+
+                    tr.append(crearCelda('ID', p.id != null ? p.id : '—'));
+
+                    const tdImagen = document.createElement('td');
+                    tdImagen.dataset.label = 'Imagen';
+                    const img = document.createElement('img');
+                    img.className = 'miniatura';
+                    img.src = p.imagen || 'logo.png';
+                    img.alt = p.nombre || 'Producto sin imagen';
+                    img.loading = 'lazy';
+                    tdImagen.append(img);
+                    tr.append(tdImagen);
+
+                    tr.append(crearCelda('Nombre', p.nombre || '(sin nombre)'));
+                    tr.append(crearCelda('Precio', formatearPrecio(p.precio)));
+
+                    let categoria = tituloDeSlug(p.categoria) || '—';
+                    if (p.subcategoria) {
+                        categoria += ' / ' + tituloDeSlug(p.subcategoria);
+                    }
+                    tr.append(crearCelda('Categoría', categoria));
+                    tr.append(crearCelda('Destacado', p.destacado ? 'Sí' : 'No'));
+
+                    const tdAcciones = document.createElement('td');
+                    tdAcciones.dataset.label = 'Acciones';
+                    tdAcciones.className = 'celda-acciones';
+
+                    const btnEditar = document.createElement('button');
+                    btnEditar.type = 'button';
+                    btnEditar.className = 'btn-tabla btn-editar';
+                    btnEditar.dataset.accion = 'editar';
+                    btnEditar.dataset.id = p.id;
+                    btnEditar.textContent = 'Editar';
+                    btnEditar.setAttribute('aria-label', 'Editar ' + (p.nombre || 'producto ' + p.id));
+
+                    const btnEliminar = document.createElement('button');
+                    btnEliminar.type = 'button';
+                    btnEliminar.className = 'btn-tabla btn-eliminar';
+                    btnEliminar.dataset.accion = 'eliminar';
+                    btnEliminar.dataset.id = p.id;
+                    btnEliminar.textContent = 'Eliminar';
+                    btnEliminar.setAttribute('aria-label', 'Eliminar ' + (p.nombre || 'producto ' + p.id));
+
+                    tdAcciones.append(btnEditar, btnEliminar);
+                    tr.append(tdAcciones);
+
+                    cuerpo.append(tr);
+                });
+            }
+
+            function mensajeDeErrorDeCarga() {
+                cuerpo.textContent = '';
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 7;
+                td.textContent = 'No se pudieron cargar los productos. Mirá la consola para más detalles.';
+                tr.append(td);
+                cuerpo.append(tr);
+                totalProductos.textContent = '0';
+            }
+
+            /* ==== Alta, edición y baja ==== */
+
+            async function refrescar() {
+                // cargarProductos() vuelve a pedir el catálogo y, cuando termina,
+                // dispara "productos:cargados" con la lista nueva en el detalle.
+                const datos = await cargarProductos();
+
+                if (!Array.isArray(datos)) {
+                    mensajeDeErrorDeCarga();
+                    mostrarAviso('No se pudieron cargar los productos de Supabase.', 'error');
+                }
+            }
+
+            function limpiarFormulario() {
+                formulario.reset();
+                editandoId = null;
+                tituloFormulario.textContent = 'Crear producto';
+                btnGuardar.textContent = 'Crear producto';
+                btnCancelar.hidden = true;
+                llenarSubcategorias(selectCategoria.value);
+                ocultarAviso();
+            }
+
+            function editarProducto(id) {
+                const producto = productos.find(function (p) { return String(p.id) === String(id); });
+
+                if (!producto) {
+                    return;
+                }
+
+                editandoId = producto.id;
+                tituloFormulario.textContent = 'Editar producto #' + producto.id;
+                btnGuardar.textContent = 'Guardar cambios';
+                btnCancelar.hidden = false;
+
+                campos.nombre.value = producto.nombre || '';
+                campos.precio.value = producto.precio != null ? producto.precio : '';
+                campos.imagen.value = producto.imagen || '';
+                selectCategoria.value = producto.categoria || selectCategoria.value;
+                llenarSubcategorias(selectCategoria.value, producto.subcategoria || '');
+                campos.ancla.value = producto.ancla || '';
+                campos.destacado.checked = !!producto.destacado;
+                campos.descripcion.value = producto.descripcion || '';
+
+                ocultarAviso();
+                document.getElementById('admin-formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                campos.nombre.focus();
+            }
+
+            async function eliminarProducto(id) {
+                const producto = productos.find(function (p) { return String(p.id) === String(id); });
+                const descripcion = producto && producto.nombre
+                    ? '"' + producto.nombre + '"'
+                    : 'el producto #' + id;
+
+                if (!window.confirm('¿Seguro que querés eliminar ' + descripcion + '?')) {
+                    return;
+                }
+
+                try {
+                    const respuesta = await fetch(API_PRODUCTOS + '?id=eq.' + encodeURIComponent(id), {
+                        method: 'DELETE',
+                        headers: cabeceras()
+                    });
+
+                    await revisarRespuesta(respuesta);
+
+                    if (editandoId != null && String(editandoId) === String(id)) {
+                        limpiarFormulario();
+                    }
+
+                    mostrarAviso('Producto eliminado correctamente.', 'ok');
+                    await refrescar();
+                } catch (error) {
+                    console.error('No se pudo eliminar el producto:', error);
+                    mostrarAviso(error.message, 'error');
+                }
+            }
+
+            cuerpo.addEventListener('click', function (evento) {
+                const boton = evento.target.closest('button[data-accion]');
+
+                if (!boton) {
+                    return;
+                }
+
+                if (boton.dataset.accion === 'editar') {
+                    editarProducto(boton.dataset.id);
+                } else if (boton.dataset.accion === 'eliminar') {
+                    eliminarProducto(boton.dataset.id);
+                }
+            });
+
+            formulario.addEventListener('submit', async function (evento) {
+                evento.preventDefault();
+
+                if (!formulario.reportValidity()) {
+                    return;
+                }
+
+                const categoria = selectCategoria.value;
+                const subcategoria = selectSubcategoria.disabled || !selectSubcategoria.value
+                    ? null
+                    : selectSubcategoria.value;
+
+                const datos = {
+                    nombre: campos.nombre.value.trim(),
+                    precio: Number(campos.precio.value),
+                    imagen: campos.imagen.value.trim() || null,
+                    categoria: categoria,
+                    subcategoria: subcategoria,
+                    destacado: campos.destacado.checked,
+                    descripcion: campos.descripcion.value.trim() || null,
+                    ancla: aSlug(campos.ancla.value) || aSlug(campos.nombre.value) || null
+                };
+
+                const esEdicion = editandoId != null;
+                const url = esEdicion
+                    ? API_PRODUCTOS + '?id=eq.' + encodeURIComponent(editandoId)
+                    : API_PRODUCTOS;
+
+                try {
+                    const respuesta = await fetch(url, {
+                        method: esEdicion ? 'PATCH' : 'POST',
+                        headers: cabeceras(),
+                        body: JSON.stringify(datos)
+                    });
+
+                    await revisarRespuesta(respuesta);
+
+                    // Primero se limpia el formulario (eso también oculta el
+                    // aviso anterior) y recién después se muestra el mensaje.
+                    limpiarFormulario();
+                    mostrarAviso(
+                        esEdicion ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.',
+                        'ok'
+                    );
+
+                    await refrescar();
+                } catch (error) {
+                    console.error('No se pudo guardar el producto:', error);
+                    mostrarAviso(error.message, 'error');
+                }
+            });
+
+            btnCancelar.addEventListener('click', limpiarFormulario);
+
+            // productos.js avisa con la lista ya cargada en el detalle del evento.
+            document.addEventListener('productos:cargados', function (evento) {
+                if (Array.isArray(evento.detail)) {
+                    renderProductos(evento.detail);
+                }
+            });
+
+            /* ==== Arranque ==== */
+            llenarCategorias();
+            llenarSubcategorias(selectCategoria.value);
+            refrescar();
+        })();
+    </script>
+    <script src="menu.js"></script>
+</body>
+</html>
