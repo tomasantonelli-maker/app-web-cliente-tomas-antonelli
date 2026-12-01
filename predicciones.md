@@ -81,3 +81,5 @@ Predicciones:
 40-Voy a crear el archivo admin.html para que en la pagina se pueda crear, editar y eliminar productos.
 
 41-Voy a solucionar un problema que pasa cuando se crea un nuevo producto en el admin al entrar al detalle del producto no se ve nada.
+
+42-Voy a eliminar el archivo _test-layout-html ya que no necesario para el funcionamiento de la pagina.
